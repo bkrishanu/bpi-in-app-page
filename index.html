@@ -20,6 +20,11 @@
       connect-src  *.adobedc.net is the Edge Network. Swap in your first-party
                    edgeDomain (e.g. data.bpi.com.ph) if one is configured.
                    *.demdex.net is only required while idMigrationEnabled: true.
+      demdex.net   Also appears on frame-src/child-src: Web SDK drops a hidden
+                   <iframe> on your Audience Manager partner subdomain
+                   (e.g. <partner>.demdex.net) to run third-party ID syncs.
+                   That is a framed document, so connect-src does not cover it.
+                   Setting idMigrationEnabled: false removes the need entirely.
 
     Production hardening: replace 'unsafe-inline' on script-src with a
     per-request 'nonce-XXX' plus 'strict-dynamic', put the same nonce on the
@@ -35,8 +40,8 @@
     font-src 'self' data:;
     media-src 'self' blob: https:;
     connect-src 'self' blob: https://*.adobedc.net https://*.demdex.net https://assets.adobedtm.com https://*.adobedtm.com;
-    frame-src 'self' blob:;
-    child-src 'self' blob:;
+    frame-src 'self' blob: https://*.demdex.net;
+    child-src 'self' blob: https://*.demdex.net;
     worker-src 'self' blob:;
     object-src 'none';
     base-uri 'self';
