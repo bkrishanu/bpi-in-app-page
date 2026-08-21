@@ -943,6 +943,28 @@ ul { margin: 0; padding: 0; list-style: none; }
   .footer__bar-inner { flex-direction: column; }
 }
 
+/* ---------------- AJO Web In-app message host ----------------
+
+   The Web SDK injects its own container and a blob: iframe for the in-app
+   message. This page has a sticky header (z-index 60) and a back-to-top
+   button (z-index 70), either of which can sit over a bottom or top banner.
+   These rules only raise the stacking order of Adobe's injected elements —
+   nothing in the page design changes.
+*/
+
+#alloy-messaging-container,
+div[id^="alloy-messaging"],
+div[class*="alloy-messaging"],
+iframe[id^="alloy-content"],
+iframe[id^="alloy-messaging"] {
+  z-index: 2147483000 !important;
+}
+
+/* An in-app message may set overflow:hidden on <html> while a modal is open.
+   Keep the back-to-top button from floating above it in that state. */
+html.alloy-messaging-open .to-top,
+body.alloy-messaging-open .to-top { z-index: 1; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;

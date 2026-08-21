@@ -14,7 +14,163 @@
     initBackToTop();
     initCounters();
     initReveal();
+    initAjoInApp();
   });
+
+  /* =========================================================
+     ADOBE JOURNEY OPTIMIZER — WEB IN-APP MESSAGE
+     =========================================================
+
+     Why this exists rather than relying on the Launch rule alone:
+
+     1. SURFACE. When personalization.surfaces is omitted, the Web SDK infers
+        the surface from the current page URL. Landing on
+        https://bpi-in-app-page.vercel.app/ infers  web://bpi-in-app-page.vercel.app/
+        while the campaign is configured against
+        web://bpi-in-app-page.vercel.app/index.html — so nothing matches.
+        Declaring the surfaces explicitly makes the request independent of
+        which URL form the visitor arrived on.
+
+     2. SCHEMA. The dataset schema marks the tenant object as a required key at
+        the root. An event without it fails streaming validation with
+        DCVS-1106-400 and never reaches Profile.
+
+     Open the console to see what came back. window.__ajo holds the last
+     request and response for inspection.
+     ========================================================= */
+
+  var AJO = {
+    instance: 'alloy',
+    tenantId: '_ibmnaamericaspartnersandbox',
+    rmNamespace: 'rmNumber',
+
+    // Both forms are requested together; one of them will be the configured
+    // surface. Trim to the single winner once the console tells you which.
+    surfaces: [
+      'web://bpi-in-app-page.vercel.app/index.html',
+      'web://bpi-in-app-page.vercel.app/'
+    ],
+
+    waitForAlloyMs: 15000,
+    retries: 2,           // extra attempts when nothing comes back
+    retryDelayMs: 4000
+  };
+
+  function ajoLog(level, msg, detail) {
+    var fn = console[level] || console.log;
+    if (detail !== undefined) fn.call(console, '[AJO] ' + msg, detail);
+    else fn.call(console, '[AJO] ' + msg);
+  }
+
+  function queryParam(name) {
+    var m = new RegExp('[?&]' + name + '=([^&]*)').exec(window.location.search);
+    return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : null;
+  }
+
+  function waitForAlloy(timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var started = Date.now();
+      (function poll() {
+        var fn = window[AJO.instance];
+        if (typeof fn === 'function') return resolve(fn);
+        if (Date.now() - started > timeoutMs) {
+          return reject(new Error(
+            'window.' + AJO.instance + ' never appeared. The Launch library did not ' +
+            'load, or the Web SDK extension is not installed in this environment.'));
+        }
+        window.setTimeout(poll, 100);
+      })();
+    });
+  }
+
+  /** Surfaces can be overridden per-visit with ?surface=web://... */
+  function activeSurfaces() {
+    var override = queryParam('surface');
+    return override ? [override] : AJO.surfaces.slice();
+  }
+
+  function buildRequest() {
+    var rm = queryParam('rm');
+
+    // No eventType: the Launch rule already records the page view. This call
+    // exists only to ask for the decision, so it adds no page-view metrics.
+    var xdm = {};
+
+    // Required root key — see note 2 above.
+    xdm[AJO.tenantId] = rm ? { ws_in_rmNumber: rm } : {};
+
+    // Only needed when the campaign targets an audience rather than all
+    // visitors. Sending it once also stitches this browser's ECID to the RM
+    // profile, so later visits resolve correctly without the parameter.
+    if (rm) {
+      xdm.identityMap = {};
+      xdm.identityMap[AJO.rmNamespace] = [{
+        id: rm,
+        primary: true,
+        authenticatedState: 'authenticated'
+      }];
+    }
+
+    return {
+      renderDecisions: true,
+      personalization: { surfaces: activeSurfaces() },
+      xdm: xdm
+    };
+  }
+
+  function initAjoInApp() {
+    waitForAlloy(AJO.waitForAlloyMs)
+      .then(function (alloy) {
+        ajoLog('info', 'Web SDK ready — requesting in-app surfaces.');
+        return requestDecision(alloy, 0);
+      })
+      .catch(function (err) {
+        ajoLog('error', err.message);
+      });
+  }
+
+  function requestDecision(alloy, attempt) {
+    var request = buildRequest();
+    ajoLog('info', 'Attempt ' + (attempt + 1) + ', surfaces:', request.personalization.surfaces);
+
+    return alloy('sendEvent', request).then(function (result) {
+      var props = (result && result.propositions) || [];
+      window.__ajo = { request: request, result: result };
+
+      if (props.length) {
+        ajoLog('info', props.length + ' proposition(s) returned. Matched surfaces:',
+               props.map(function (p) { return p.scope; }));
+        ajoLog('info', 'renderDecisions is on, so the SDK renders and reports the display itself.');
+        return;
+      }
+
+      if (attempt < AJO.retries) {
+        ajoLog('info', 'Nothing returned; retrying in ' + (AJO.retryDelayMs / 1000) + 's.');
+        window.setTimeout(function () { requestDecision(alloy, attempt + 1); }, AJO.retryDelayMs);
+        return;
+      }
+
+      diagnoseEmpty(request);
+    }).catch(function (err) {
+      ajoLog('error', 'sendEvent failed: ' + (err && err.message ? err.message : err));
+    });
+  }
+
+  function diagnoseEmpty(request) {
+    ajoLog('warn', 'No proposition after ' + (AJO.retries + 1) + ' attempts. Checklist:');
+    ajoLog('warn',
+      '\n1. Surface — requested:\n     ' + request.personalization.surfaces.join('\n     ') +
+      '\n   These must match the Web In-app channel configuration in AJO exactly,' +
+      '\n   including scheme, host and path. Current page is ' + window.location.href +
+      '\n\n2. Campaign — live, and its audience must include this profile.' +
+      '\n   Add ?rm=<rmNumber> to this URL to send the authenticated identity.' +
+      '\n\n3. Identity — this browser has its own ECID, unrelated to the console' +
+      '\n   page unless the RM number has been sent from here at least once.' +
+      '\n\n4. Validation — if events fail with DCVS-1106-400 they never reach' +
+      '\n   Profile. Make ' + AJO.tenantId + ' optional in the schema, or add an' +
+      '\n   onBeforeEventSend callback in the Web SDK extension that injects it' +
+      '\n   into every event, including the ones the SDK sends by itself.');
+  }
 
   /* ---------- Mobile navigation ---------- */
   function initMobileNav() {

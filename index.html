@@ -51,7 +51,16 @@
   <title>Online Banking | Bank of the Philippine Islands</title>
   <meta name="description" content="Discover how BPI online can make your everyday banking easier." />
 
-  <script src="https://assets.adobedtm.com/85462031b1ac/aa83284608c0/launch-8ab0f62308ad-development.min.js" async></script>
+  <!--
+    Launch tag — loaded SYNCHRONOUSLY on purpose.
+
+    With `async`, the library can finish loading after window.onload has already
+    fired, in which case a rule listening on "Core - Window Loaded" never fires
+    at all, because its listener is attached too late. Loading it synchronously
+    makes rule timing deterministic and guarantees window.alloy exists before
+    script.js runs.
+  -->
+  <script src="https://assets.adobedtm.com/85462031b1ac/aa83284608c0/launch-8ab0f62308ad-development.min.js"></script>
 
   <link rel="stylesheet" href="styles.css" />
 </head>
