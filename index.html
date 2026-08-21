@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!--
+    Content Security Policy — tuned for Adobe Journey Optimizer
+    Web In-App Messaging via Web SDK / Launch.
+
+      blob:        AJO renders each in-app message inside an iframe built from a
+                   blob: URL. Adobe documents this on default-src; frame-src and
+                   child-src are listed explicitly so a stricter policy layered
+                   on later does not silently break message rendering.
+      script-src   assets.adobedtm.com serves the Launch tag. 'unsafe-inline' is
+                   needed because Launch and the message payload inject inline
+                   script. See the note below to replace it with a nonce.
+      style-src    Message markup carries inline styles.
+      img-src      Message creatives; widen or narrow to your asset host.
+      connect-src  *.adobedc.net is the Edge Network. Swap in your first-party
+                   edgeDomain (e.g. data.bpi.com.ph) if one is configured.
+                   *.demdex.net is only required while idMigrationEnabled: true.
+
+    Production hardening: replace 'unsafe-inline' on script-src with a
+    per-request 'nonce-XXX' plus 'strict-dynamic', put the same nonce on the
+    Launch <script> tag, and serve this policy as a real response header
+    rather than a <meta> tag. Note that frame-ancestors, report-uri and
+    sandbox are ignored when delivered via <meta>.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self' blob:;
+    script-src 'self' blob: 'unsafe-inline' https://assets.adobedtm.com https://*.adobedtm.com;
+    style-src 'self' 'unsafe-inline';
+    img-src 'self' data: blob: https:;
+    font-src 'self' data:;
+    media-src 'self' blob: https:;
+    connect-src 'self' blob: https://*.adobedc.net https://*.demdex.net https://assets.adobedtm.com https://*.adobedtm.com;
+    frame-src 'self' blob:;
+    child-src 'self' blob:;
+    worker-src 'self' blob:;
+    object-src 'none';
+    base-uri 'self';
+    form-action 'self';
+  " />
+
+  <title>Online Banking | Bank of the Philippine Islands</title>
+  <meta name="description" content="Discover how BPI online can make your everyday banking easier." />
+
+  <script src="https://assets.adobedtm.com/85462031b1ac/aa83284608c0/launch-8ab0f62308ad-development.min.js" async></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ============ UTILITY BAR ============ -->
+  <div class="utility-bar">
+    <div class="container utility-bar__inner">
+      <nav class="utility-nav" aria-label="Secondary">
+        <a href="#">About Us</a>
+        <a href="#">News &amp; Events</a>
+        <a href="#">Sustainability</a>
+        <a href="#">Careers</a>
+        <a href="#">Help &amp; Support</a>
+      </nav>
+      <div class="utility-bar__right">
+        <a href="#" class="utility-locate">
+          <span class="icon-pin" aria-hidden="true"></span> Locate Us
+        </a>
+        <a href="#" class="btn btn--login">Log in</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ HEADER ============ -->
+  <header class="site-header" id="siteHeader">
+    <div class="container site-header__inner">
+      <a href="#" class="logo" aria-label="BPI Home">
+        <span class="logo__mark" aria-hidden="true"></span>
+        <span class="logo__text">BPI</span>
+      </a>
+
+      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="primaryNav" aria-label="Toggle navigation">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="primary-nav" id="primaryNav" aria-label="Primary">
+        <ul>
+          <li><a href="#" class="is-active">Personal</a></li>
+          <li><a href="#">Wealth Management</a></li>
+          <li><a href="#">SME Banking</a></li>
+          <li><a href="#">Institutional</a></li>
+          <li><a href="#">Business Banking</a></li>
+        </ul>
+        <div class="primary-nav__cta">
+          <a href="#" class="btn btn--primary">Log in</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ============ BREADCRUMB ============ -->
+  <div class="breadcrumb">
+    <div class="container">
+      <a href="#">Personal</a>
+      <span aria-hidden="true">/</span>
+      <a href="#">Bank</a>
+      <span aria-hidden="true">/</span>
+      <a href="#">Digital Banking</a>
+      <span aria-hidden="true">/</span>
+      <span class="breadcrumb__current">Online</span>
+    </div>
+  </div>
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="container hero__inner">
+      <div class="hero__content">
+        <p class="hero__eyebrow">Digital Banking</p>
+        <h1 class="hero__title">Online Banking</h1>
+        <p class="hero__subtitle">
+          Discover how BPI online can make your everyday banking easier — anytime,
+          anywhere, on any device.
+        </p>
+        <div class="hero__actions">
+          <a href="#register" class="btn btn--primary btn--lg">Register now</a>
+          <a href="#features" class="btn btn--ghost btn--lg">
+            <span class="icon-play" aria-hidden="true"></span> Watch now
+          </a>
+        </div>
+      </div>
+      <div class="hero__visual" aria-hidden="true">
+        <div class="device">
+          <div class="device__notch"></div>
+          <div class="device__screen">
+            <div class="device__bar"></div>
+            <div class="device__balance">
+              <span class="device__label">Total balance</span>
+              <span class="device__amount">₱ 148,320<span class="cents">.75</span></span>
+            </div>
+            <div class="device__tiles">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <div class="device__row"></div>
+            <div class="device__row device__row--short"></div>
+            <div class="device__row"></div>
+          </div>
+        </div>
+        <div class="hero__blob"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ QUICK STATS ============ -->
+  <section class="stats">
+    <div class="container stats__grid">
+      <div class="stat">
+        <span class="stat__value" data-count="99">0</span>
+        <span class="stat__label">Billers you can enroll</span>
+      </div>
+      <div class="stat">
+        <span class="stat__value" data-count="24">0</span><span class="stat__value-suffix">/7</span>
+        <span class="stat__label">Account access</span>
+      </div>
+      <div class="stat">
+        <span class="stat__value" data-count="1000">0</span><span class="stat__value-suffix">+</span>
+        <span class="stat__label">Payout partners</span>
+      </div>
+      <div class="stat">
+        <span class="stat__value" data-count="0">0</span>
+        <span class="stat__label">Fees on BPI-to-BPI transfers</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURES ============ -->
+  <section class="section" id="features">
+    <div class="container">
+      <header class="section__head">
+        <h2 class="section__title">Get instant access to all your accounts</h2>
+        <p class="section__lead">
+          Manage your deposits, credit cards, and loans from a single dashboard.
+        </p>
+      </header>
+
+      <div class="card-grid">
+        <article class="card">
+          <div class="card__icon card__icon--gov" aria-hidden="true"></div>
+          <h3 class="card__title">Pay for your government fees</h3>
+          <p class="card__text">
+            Settle SSS, Pag-IBIG, PhilHealth, and BIR obligations without lining up.
+          </p>
+          <a href="#" class="link-arrow">Learn more</a>
+        </article>
+
+        <article class="card">
+          <div class="card__icon card__icon--bills" aria-hidden="true"></div>
+          <h3 class="card__title">Enroll up to 99 billers</h3>
+          <p class="card__text">
+            Hassle-free payments for electricity, water, internet, tuition, and more.
+          </p>
+          <a href="#" class="link-arrow">Learn more</a>
+        </article>
+
+        <article class="card">
+          <div class="card__icon card__icon--send" aria-hidden="true"></div>
+          <h3 class="card__title">Send money to our payout partners</h3>
+          <p class="card__text">
+            Domestic transfers to thousands of partner outlets across the country.
+          </p>
+          <a href="#" class="link-arrow">Learn more</a>
+        </article>
+
+        <article class="card">
+          <div class="card__icon card__icon--qr" aria-hidden="true"></div>
+          <h3 class="card__title">Transfer money in many ways</h3>
+          <p class="card__text">
+            Scan a QR code, use an account number, or pick a saved recipient.
+          </p>
+          <a href="#" class="link-arrow">Learn more</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CYBERSECURITY BANNER ============ -->
+  <section class="security">
+    <div class="container security__inner">
+      <div class="security__shield" aria-hidden="true"></div>
+      <div class="security__content">
+        <p class="security__eyebrow">Cybersecurity</p>
+        <h2 class="security__title">Your safety is our priority</h2>
+        <p class="security__text">
+          Every session is protected with one-time PINs, device registration, and
+          round-the-clock fraud monitoring. Never share your OTP — not even with
+          someone claiming to be from BPI.
+        </p>
+        <a href="#" class="btn btn--outline-light">Learn more</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MORE FEATURES (TABS) ============ -->
+  <section class="section section--muted">
+    <div class="container">
+      <header class="section__head">
+        <h2 class="section__title">More features</h2>
+        <p class="section__lead">Everything else you can do from your browser.</p>
+      </header>
+
+      <div class="tabs" id="featureTabs">
+        <div class="tabs__list" role="tablist" aria-label="More features">
+          <button class="tabs__btn is-active" role="tab" aria-selected="true" aria-controls="panel-everyday" id="tab-everyday">Everyday banking</button>
+          <button class="tabs__btn" role="tab" aria-selected="false" aria-controls="panel-manage" id="tab-manage">Manage &amp; monitor</button>
+          <button class="tabs__btn" role="tab" aria-selected="false" aria-controls="panel-more" id="tab-more">Extras</button>
+        </div>
+
+        <div class="tabs__panel is-active" id="panel-everyday" role="tabpanel" aria-labelledby="tab-everyday">
+          <ul class="feature-list">
+            <li><span class="feature-list__dot" aria-hidden="true"></span><div><strong>Activate your mobile key</strong><p>Approve transactions right from your registered device.</p></div></li>
+            <li><span class="feature-list__dot" aria-hidden="true"></span><div><strong>Schedule bill payments</strong><p>Set it once and let recurring payments run on time.</p></div></li>
+            <li><span class="feature-list__dot" aria-hidden="true"></span><div><strong>Exchange dollars to pesos</strong><p>Convert between your BPI accounts at live rates.</p></div></li>
+          </ul>
+        </div>
+
+        <div class="tabs__panel" id="panel-manage" role="tabpanel" aria-labelledby="tab-manage" hidden>
+          <ul class="feature-list">
+            <li><span class="feature-list__dot" aria-hidden="true"></span><div><strong>Cash withdrawal alerts</strong><p>Get notified the moment cash leaves your account.</p></div></li>
+            <li><span class="feature-list__dot" aria-hidden="true"></span><div><strong>View bank statements</strong><p>Download up to 12 months of statements as PDF.</p></div></li>
+            <li><span class="feature-list__dot" aria-hidden="true"></span><div><strong>Set transaction limits</strong><p>Cap daily transfers and payments for extra control.</p></div></li>
+          </ul>
+        </div>
+
+        <div class="tabs__panel" id="panel-more" role="tabpanel" aria-labelledby="tab-more" hidden>
+          <ul class="feature-list">
+            <li><span class="feature-list__dot" aria-hidden="true"></span><div><strong>Book a branch appointment</strong><p>Reserve a slot and skip the queue on your visit.</p></div></li>
+            <li><span class="feature-list__dot" aria-hidden="true"></span><div><strong>Redeem rewards points</strong><p>Turn card spend into vouchers, miles, or credits.</p></div></li>
+            <li><span class="feature-list__dot" aria-hidden="true"></span><div><strong>Update your details</strong><p>Keep your mobile number and email current online.</p></div></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ REGISTER CTA ============ -->
+  <section class="cta-split" id="register">
+    <div class="container cta-split__inner">
+      <div class="cta-card cta-card--primary">
+        <h3>New to BPI online?</h3>
+        <p>If you already have a BPI deposit account, credit card, or loan, you can enroll in minutes.</p>
+        <a href="#" class="btn btn--light">Register now</a>
+      </div>
+      <div class="cta-card cta-card--dark">
+        <h3>Prefer the app?</h3>
+        <p>Do everything on your phone with the BPI mobile app, available on iOS and Android.</p>
+        <a href="#" class="btn btn--outline-light">Learn more</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="section" id="faq">
+    <div class="container container--narrow">
+      <header class="section__head">
+        <h2 class="section__title">Frequently asked questions</h2>
+      </header>
+
+      <div class="accordion" id="faqAccordion">
+        <div class="accordion__item">
+          <button class="accordion__trigger" aria-expanded="false">
+            How do I register for BPI online banking?
+            <span class="accordion__icon" aria-hidden="true"></span>
+          </button>
+          <div class="accordion__panel">
+            <p>Go to the registration page, enter your BPI card or account number, verify the one-time PIN sent to your registered mobile number, then set your username and password.</p>
+          </div>
+        </div>
+
+        <div class="accordion__item">
+          <button class="accordion__trigger" aria-expanded="false">
+            Who is eligible to enroll?
+            <span class="accordion__icon" aria-hidden="true"></span>
+          </button>
+          <div class="accordion__panel">
+            <p>Any client with an active BPI deposit account, credit card, or loan account and a mobile number registered with the bank.</p>
+          </div>
+        </div>
+
+        <div class="accordion__item">
+          <button class="accordion__trigger" aria-expanded="false">
+            I did not receive my one-time PIN. What should I do?
+            <span class="accordion__icon" aria-hidden="true"></span>
+          </button>
+          <div class="accordion__panel">
+            <p>Check that your device has signal and that your registered mobile number is current. Wait a full minute, then tap resend. If it still does not arrive, contact us at 889-10000.</p>
+          </div>
+        </div>
+
+        <div class="accordion__item">
+          <button class="accordion__trigger" aria-expanded="false">
+            How do I update my mobile number?
+            <span class="accordion__icon" aria-hidden="true"></span>
+          </button>
+          <div class="accordion__panel">
+            <p>Log in and open Profile &rarr; Personal details, or visit any branch with a valid government-issued ID.</p>
+          </div>
+        </div>
+
+        <div class="accordion__item">
+          <button class="accordion__trigger" aria-expanded="false">
+            I forgot my username or password. How do I recover my account?
+            <span class="accordion__icon" aria-hidden="true"></span>
+          </button>
+          <div class="accordion__panel">
+            <p>Select "Forgot username or password" on the login screen and follow the verification steps. Your account unlocks once the one-time PIN is confirmed.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TOOLS & RESOURCES ============ -->
+  <section class="section section--muted">
+    <div class="container">
+      <header class="section__head">
+        <h2 class="section__title">Tools &amp; resources</h2>
+      </header>
+      <div class="resource-grid">
+        <a href="#" class="resource"><span class="resource__icon" aria-hidden="true"></span>Online banking terms and conditions</a>
+        <a href="#" class="resource"><span class="resource__icon" aria-hidden="true"></span>How-to videos</a>
+        <a href="#" class="resource"><span class="resource__icon" aria-hidden="true"></span>Rewards and promotions</a>
+        <a href="#" class="resource"><span class="resource__icon" aria-hidden="true"></span>Partner network directory</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="site-footer">
+    <div class="container footer__grid">
+      <div class="footer__col footer__col--brand">
+        <a href="#" class="logo logo--light" aria-label="BPI Home">
+          <span class="logo__mark" aria-hidden="true"></span>
+          <span class="logo__text">BPI</span>
+        </a>
+        <p class="footer__tagline">Bank of the Philippine Islands</p>
+        <div class="footer__social" aria-label="Social media">
+          <a href="#" aria-label="Facebook">f</a>
+          <a href="#" aria-label="Instagram">ig</a>
+          <a href="#" aria-label="YouTube">yt</a>
+          <a href="#" aria-label="X">x</a>
+          <a href="#" aria-label="LinkedIn">in</a>
+        </div>
+      </div>
+
+      <div class="footer__col">
+        <h4>Products</h4>
+        <ul>
+          <li><a href="#">Deposits</a></li>
+          <li><a href="#">Credit cards</a></li>
+          <li><a href="#">Loans</a></li>
+          <li><a href="#">Investments</a></li>
+          <li><a href="#">Insurance</a></li>
+        </ul>
+      </div>
+
+      <div class="footer__col">
+        <h4>Digital banking</h4>
+        <ul>
+          <li><a href="#">Online</a></li>
+          <li><a href="#">Mobile app</a></li>
+          <li><a href="#">Bills payment</a></li>
+          <li><a href="#">Fund transfer</a></li>
+        </ul>
+      </div>
+
+      <div class="footer__col">
+        <h4>Support</h4>
+        <ul>
+          <li><a href="#">Contact us</a></li>
+          <li><a href="#">Branch and ATM locator</a></li>
+          <li><a href="#">Security advisories</a></li>
+          <li><a href="#">Report fraud</a></li>
+        </ul>
+      </div>
+
+      <div class="footer__col">
+        <h4>Get the app</h4>
+        <div class="footer__badges">
+          <a href="#" class="store-badge">App Store</a>
+          <a href="#" class="store-badge">Google Play</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer__bar">
+      <div class="container footer__bar-inner">
+        <p>Deposits are insured by PDIC up to ₱1,000,000 per depositor. BPI is regulated by the Bangko Sentral ng Pilipinas.</p>
+        <p class="footer__copy">&copy; 2026 Bank of the Philippine Islands. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <button class="to-top" id="toTop" aria-label="Back to top">&uarr;</button>
+
+  <script src="script.js"></script>
+</body>
+</html>
