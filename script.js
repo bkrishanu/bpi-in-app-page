@@ -14,6 +14,7 @@
     initBackToTop();
     initCounters();
     initReveal();
+    initLogin();
     initAjoInApp();
   });
 
@@ -43,6 +44,17 @@
     instance: 'alloy',
     tenantId: '_ibmnaamericaspartnersandbox',
     rmNamespace: 'rmNumber',
+
+    // Signed-in clients offered by the mock login. Rename freely — only
+    // rmNumber has to match the profile in Adobe Experience Platform.
+    profiles: [
+      { id: 'ming-li',   name: 'Ming Li',            rmNumber: '00000123456391' },
+      { id: 'krish-baner', name: 'Krishanu Banerjee', rmNumber: '00000250560883' }
+    ],
+
+    // Where the chosen profile is remembered. sessionStorage, not local, so
+    // closing the tab logs out — which is what a banking session should do.
+    storageKey: 'bpi.demo.profile',
 
     // Both forms are requested together; one of them will be the configured
     // surface. Trim to the single winner once the console tells you which.
@@ -89,8 +101,47 @@
     return override ? [override] : AJO.surfaces.slice();
   }
 
+  /* ---------- Signed-in profile ----------
+     The RM number now comes from the mock login rather than ?rm= in the URL.
+     ?rm= is still honoured as an override so a link can be shared for a
+     one-off test, but it is no longer how the page normally identifies. */
+
+  function readStoredProfile() {
+    try {
+      var raw = window.sessionStorage.getItem(AJO.storageKey);
+      if (!raw) return null;
+      var saved = JSON.parse(raw);
+      return findProfile(saved && saved.id);
+    } catch (e) {
+      return null;   // private mode, blocked storage — fall through to logged out
+    }
+  }
+
+  function storeProfile(profile) {
+    try {
+      if (profile) window.sessionStorage.setItem(AJO.storageKey, JSON.stringify({ id: profile.id }));
+      else window.sessionStorage.removeItem(AJO.storageKey);
+    } catch (e) { /* not fatal — the session just will not survive a reload */ }
+  }
+
+  function findProfile(id) {
+    if (!id) return null;
+    for (var i = 0; i < AJO.profiles.length; i++) {
+      if (AJO.profiles[i].id === id) return AJO.profiles[i];
+    }
+    return null;
+  }
+
+  /** The identity to send: signed-in profile first, ?rm= as an override. */
+  function currentRmNumber() {
+    var override = queryParam('rm');
+    if (override) return override;
+    var profile = readStoredProfile();
+    return profile ? profile.rmNumber : null;
+  }
+
   function buildRequest() {
-    var rm = queryParam('rm');
+    var rm = currentRmNumber();
 
     // No eventType: the Launch rule already records the page view. This call
     // exists only to ask for the decision, so it adds no page-view metrics.
@@ -101,7 +152,7 @@
 
     // Only needed when the campaign targets an audience rather than all
     // visitors. Sending it once also stitches this browser's ECID to the RM
-    // profile, so later visits resolve correctly without the parameter.
+    // profile, so later visits resolve correctly even before sign-in.
     if (rm) {
       xdm.identityMap = {};
       xdm.identityMap[AJO.rmNamespace] = [{
@@ -121,12 +172,109 @@
   function initAjoInApp() {
     waitForAlloy(AJO.waitForAlloyMs)
       .then(function (alloy) {
-        ajoLog('info', 'Web SDK ready — requesting in-app surfaces.');
+        var rm = currentRmNumber();
+        ajoLog('info', rm
+          ? 'Web SDK ready — requesting in-app surfaces as RM ' + rm + '.'
+          : 'Web SDK ready — requesting in-app surfaces anonymously (not signed in).');
         return requestDecision(alloy, 0);
       })
       .catch(function (err) {
         ajoLog('error', err.message);
       });
+  }
+
+  /** Re-ask after sign-in / sign-out, since the identity changed. */
+  function refreshDecision() {
+    waitForAlloy(AJO.waitForAlloyMs)
+      .then(function (alloy) { return requestDecision(alloy, 0); })
+      .catch(function (err) { ajoLog('error', err.message); });
+  }
+
+  /* =========================================================
+     MOCK LOGIN — profile picker in place of ?rm= in the URL
+     Presentation only. No credentials are collected or checked;
+     picking a client simply decides which RM number the page
+     sends to Adobe as its authenticated identity.
+     ========================================================= */
+
+  function initLogin() {
+    var modal    = document.getElementById('loginModal');
+    var select   = document.getElementById('loginProfile');
+    var form     = document.getElementById('loginForm');
+    var closeBtn = document.getElementById('loginClose');
+    var chip     = document.getElementById('userChip');
+    var chipName = document.getElementById('userChipName');
+    var signOut  = document.getElementById('userSignOut');
+    if (!modal || !select || !form) return;
+
+    var triggers = Array.prototype.slice.call(document.querySelectorAll('[data-login-trigger]'));
+    var lastFocused = null;
+
+    AJO.profiles.forEach(function (p) {
+      var opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name + ' [RM#: ' + p.rmNumber + ']';
+      select.appendChild(opt);
+    });
+
+    function open() {
+      lastFocused = document.activeElement;
+      var active = readStoredProfile();
+      select.value = active ? active.id : AJO.profiles[0].id;
+      modal.hidden = false;
+      document.body.classList.add('has-modal');
+      window.setTimeout(function () { select.focus(); }, 20);
+    }
+
+    function close() {
+      modal.hidden = true;
+      document.body.classList.remove('has-modal');
+      if (lastFocused && lastFocused.focus) lastFocused.focus();
+    }
+
+    function paint(profile) {
+      triggers.forEach(function (btn) { btn.hidden = !!profile; });
+      if (chip) chip.hidden = !profile;
+      if (chipName && profile) chipName.textContent = profile.name.split(' ')[0];
+      if (chip && profile) chip.title = profile.name + ' · RM ' + profile.rmNumber;
+    }
+
+    triggers.forEach(function (btn) {
+      btn.addEventListener('click', function (e) { e.preventDefault(); open(); });
+    });
+
+    if (closeBtn) closeBtn.addEventListener('click', close);
+
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) close();          // backdrop click
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !modal.hidden) close();
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var profile = findProfile(select.value);
+      if (!profile) return;
+      storeProfile(profile);
+      paint(profile);
+      close();
+      ajoLog('info', 'Signed in as ' + profile.name + ' (RM ' + profile.rmNumber + ') — re-requesting decision.');
+      refreshDecision();
+    });
+
+    if (signOut) {
+      signOut.addEventListener('click', function (e) {
+        e.preventDefault();
+        storeProfile(null);
+        paint(null);
+        ajoLog('info', 'Signed out. Reload to clear the in-app message already on screen.');
+      });
+    }
+
+    // Restore an existing session on load.
+    paint(readStoredProfile());
   }
 
   function requestDecision(alloy, attempt) {

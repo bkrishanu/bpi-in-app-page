@@ -80,7 +80,14 @@
         <a href="#" class="utility-locate">
           <span class="icon-pin" aria-hidden="true"></span> Locate Us
         </a>
-        <a href="#" class="btn btn--login">Log in</a>
+        <a href="#" class="btn btn--login" data-login-trigger>Log in</a>
+
+        <!-- Shown once a client is selected in the mock login -->
+        <span class="user-chip" id="userChip" hidden>
+          <span class="user-chip__avatar" aria-hidden="true"></span>
+          <span class="user-chip__name">Hi, <span id="userChipName">Client</span></span>
+          <a href="#" class="user-chip__out" id="userSignOut">Log out</a>
+        </span>
       </div>
     </div>
   </div>
@@ -106,7 +113,7 @@
           <li><a href="#">Business Banking</a></li>
         </ul>
         <div class="primary-nav__cta">
-          <a href="#" class="btn btn--primary">Log in</a>
+          <a href="#" class="btn btn--primary" data-login-trigger>Log in</a>
         </div>
       </nav>
     </div>
@@ -454,6 +461,34 @@
   </footer>
 
   <button class="to-top" id="toTop" aria-label="Back to top">&uarr;</button>
+
+  <!-- ============ MOCK LOGIN ============
+       Stands in for the real login so the page can identify a client to
+       Adobe. No credentials are collected, sent, or validated — choosing a
+       client only decides which RM number goes into identityMap. -->
+  <div class="login-modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle" hidden>
+    <div class="login-card">
+      <button class="login-card__close" id="loginClose" aria-label="Close">&times;</button>
+
+      <div class="login-card__brand" aria-hidden="true">
+        <span class="logo__mark"></span>
+      </div>
+
+      <h2 class="login-card__title" id="loginTitle">Log in to BPI Online</h2>
+      <p class="login-card__lead">Select a client profile to continue.</p>
+
+      <form id="loginForm">
+        <label class="login-card__label" for="loginProfile">Client profile</label>
+        <select id="loginProfile" class="login-card__select"></select>
+
+        <button type="submit" class="btn btn--primary login-card__submit">Log in</button>
+      </form>
+
+      <p class="login-card__note">
+        Demonstration only. No password is requested and nothing is verified.
+      </p>
+    </div>
+  </div>
 
   <script src="script.js"></script>
 </body>
